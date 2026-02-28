@@ -1,0 +1,55 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# ===== Virtual Environments =====
+venv/
+.venv/
+env/
+.env_dir/
+
+# ===== Environment Variables (CRITICAL - never commit) =====
+.env
+.env.*
+!.env.example
+
+# ===== Firebase Service Account (CRITICAL - never commit) =====
+# These files contain private keys that give full access to your Firebase project
+*serviceAccountKey*.json
+*firebase-adminsdk*.json
+*service-account*.json
+credentials.json
+
+# ===== Logs =====
+*.log
+logs/
+uvicorn.log
+
+# ===== OS Junk =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== IDEs =====
+.vscode/
+.idea/
+*.suo
+*.user
+*.sublime-workspace
+
+# ===== Testing =====
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ===== Node (if any frontend tooling used) =====
+node_modules/
+npm-debug.log*

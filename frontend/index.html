@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Review & Rewrite Agent</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #0a0a1a;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .bg-layer {
+            background-color: #1a1a2e;
+        }
+
+        .text-gradient {
+            background: linear-gradient(to right, #8b5cf6, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .bg-gradient-purple-blue {
+            background: linear-gradient(to right, #8b5cf6, #3b82f6);
+        }
+
+        .bg-gradient-green {
+            background: linear-gradient(to right, #10b981, #059669);
+        }
+
+        .glass-panel {
+            background: rgba(26, 26, 46, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid #2a2a4a;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a0a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a4a;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f6a;
+        }
+
+        /* Monospace textarea */
+        .code-textarea {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #0f0f1a;
+            border: 1px solid #2a2a4a;
+            color: #e2e8f0;
+        }
+
+        .code-textarea:focus {
+            border-color: #8b5cf6;
+            outline: none;
+            box-shadow: 0 0 0 1px #8b5cf6;
+        }
+
+        /* Custom checkboxes */
+        .custom-checkbox {
+            accent-color: #8b5cf6;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        /* Markdown styles */
+        .markdown-body h1 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: #fff;
+        }
+
+        .markdown-body h2 {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: #e2e8f0;
+        }
+
+        .markdown-body h3 {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            color: #cbd5e1;
+        }
+
+        .markdown-body p {
+            margin-bottom: 1rem;
+            line-height: 1.6;
+            color: #94a3b8;
+        }
+
+        .markdown-body ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+            color: #94a3b8;
+        }
+
+        .markdown-body li {
+            margin-bottom: 0.25rem;
+        }
+
+        .markdown-body code {
+            background-color: #0f0f1a;
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.25rem;
+            font-family: monospace;
+            font-size: 0.9em;
+            color: #a5b4fc;
+        }
+
+        .markdown-body pre {
+            background-color: #0f0f1a;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+            border: 1px solid #2a2a4a;
+        }
+
+        .markdown-body pre code {
+            background-color: transparent;
+            padding: 0;
+            color: inherit;
+        }
+
+        /* Tabs */
+        .tab-active {
+            border-bottom-width: 2px;
+            border-color: #8b5cf6;
+            color: white;
+        }
+
+        .tab-inactive {
+            color: #64748b;
+            border-bottom-width: 2px;
+            border-color: transparent;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Toast */
+        #toast {
+            transition: all 0.3s ease;
+            transform: translateY(100%);
+            opacity: 0;
+        }
+
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Scoped Chat Markdown Styles */
+        .markdown-body-chat pre {
+            background-color: #0d0d16 !important;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            margin-bottom: 10px;
+            overflow-x: auto;
+        }
+
+        .markdown-body-chat code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 12px !important;
+        }
+
+        .markdown-body-chat pre code {
+            text-shadow: none;
+        }
+
+        .markdown-body-chat p {
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-body-chat p:last-child {
+            margin-bottom: 0;
+        }
+
+        .markdown-body-chat ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-body-chat ol {
+            list-style-type: decimal;
+            margin-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .markdown-body-chat li {
+            margin-bottom: 0.25rem;
+        }
+
+        /* ===== SIDEBAR ===== */
+        #sidebar {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 260px;
+            height: 100vh;
+            background: linear-gradient(180deg, #0d0d1f 0%, #111128 100%);
+            border-right: 1px solid rgba(139, 92, 246, 0.2);
+            z-index: 999;
+            transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        #sidebar.open {
+            left: 0;
+        }
+
+        #sidebarOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(3px);
+            z-index: 998;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #sidebarOverlay.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        .sidebar-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin: 2px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            color: #94a3b8;
+            font-weight: 500;
+            text-decoration: none;
+            border: 1px solid transparent;
+        }
+
+        .sidebar-nav-item:hover {
+            background: rgba(139, 92, 246, 0.12);
+            color: #c4b5fd;
+            border-color: rgba(139, 92, 246, 0.2);
+        }
+
+        .sidebar-nav-item.active {
+            background: rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+            border-color: rgba(139, 92, 246, 0.35);
+        }
+
+        .sidebar-nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 1rem;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: rgba(139, 92, 246, 0.1);
+            margin: 10px 16px;
+        }
+
+        .sidebar-section-label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #4b5563;
+            padding: 8px 20px 4px;
+        }
+
+        /* toggle button in header */
+        #sidebarToggleBtn {
+            padding: 8px 10px;
+            border-radius: 8px;
+            color: #94a3b8;
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+        }
+
+        #sidebarToggleBtn:hover {
+            background: rgba(139, 92, 246, 0.15);
+            border-color: rgba(139, 92, 246, 0.25);
+            color: #a78bfa;
+        }
+    </style>
+</head>
+
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-[#0f0f1a] border-b border-[#2a2a4a] fixed top-0 w-full z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- Sidebar Toggle -->
+                <button id="sidebarToggleBtn" onclick="toggleSidebar()" title="Open Menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <span class="text-2xl">🤖</span>
+                <div>
+                    <h1 class="font-bold text-lg text-white">Code Review Agent</h1>
+                    <p class="text-xs text-[#8b5cf6] font-semibold tracking-wider">POWERED BY BUGIFY</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="apiBadge"
+                    class="hidden flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-500/10 text-green-400 border border-green-500/20">
+                    <i class="fa-solid fa-circle text-[8px] animate-pulse"></i>
+                    API Connected
+                </div>
+                <button id="logoutBtn"
+                    class="bg-[#1a1a2e] hover:bg-[#2a2a4a] text-gray-300 text-sm px-4 py-1.5 rounded-lg border border-[#2a2a4a] transition-colors">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sidebar Overlay -->
+    <div id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- Sidebar -->
+    <nav id="sidebar">
+        <!-- Logo Section -->
+        <div class="flex items-center justify-between px-5 py-5 border-b border-[rgba(139,92,246,0.15)]">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🤖</span>
+                <div>
+                    <p class="text-sm font-bold text-white">Bugify</p>
+                    <p class="text-[10px] text-[#8b5cf6] font-semibold">AI Code Agent</p>
+                </div>
+            </div>
+            <button onclick="closeSidebar()" class="text-gray-500 hover:text-white transition-colors p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Nav Items -->
+        <div class="flex-1 overflow-y-auto py-3">
+
+            <p class="sidebar-section-label">Core Tools</p>
+
+            <a class="sidebar-nav-item" onclick="closeSidebar(); switchTab('review'); return false;">
+                <i class="fa-solid fa-magnifying-glass text-[#3b82f6]"></i>
+                <span>Code Review</span>
+            </a>
+            <a class="sidebar-nav-item" onclick="closeSidebar(); switchTab('rewrite'); return false;">
+                <i class="fa-solid fa-pen-nib text-green-400"></i>
+                <span>Rewritten Code</span>
+            </a>
+            <a class="sidebar-nav-item" onclick="closeSidebar(); switchTab('tests'); return false;">
+                <i class="fa-solid fa-flask text-orange-400"></i>
+                <span>Unit Tests</span>
+            </a>
+
+            <div class="sidebar-divider"></div>
+            <p class="sidebar-section-label">Analytics</p>
+
+            <a class="sidebar-nav-item" onclick="closeSidebar(); switchTab('complexity'); return false;">
+                <i class="fa-solid fa-chart-line text-purple-400"></i>
+                <span>Complexity Analysis</span>
+            </a>
+            <a class="sidebar-nav-item" onclick="closeSidebar(); switchTab('how-it-works'); return false;">
+                <i class="fa-solid fa-circle-info text-blue-300"></i>
+                <span>How It Works</span>
+            </a>
+
+            <div class="sidebar-divider"></div>
+            <p class="sidebar-section-label">AI Assistant</p>
+
+            <a class="sidebar-nav-item" onclick="closeSidebar(); toggleChatWindow(); return false;">
+                <i class="fa-solid fa-comments text-[#8b5cf6]"></i>
+                <span>Talk to Codebase</span>
+            </a>
+        </div>
+
+        <!-- Footer -->
+        <div class="border-t border-[rgba(139,92,246,0.1)] px-5 py-4">
+            <p class="text-[10px] text-gray-600 text-center">Groq + Llama 3.3 &bull; Firebase Auth</p>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+        <!-- Hero Section -->
+        <div class="text-center mb-10">
+            <h2 class="text-4xl sm:text-5xl font-extrabold text-gradient mb-4">Intelligent Code Review & Rewrite</h2>
+            <p class="text-gray-400 max-w-2xl mx-auto text-lg">
+                Get instant feedback on your code. Identify bugs, performance issues, security vulnerabilities,
+                and best practices. Then automatically rewrite it to fix everything.
+            </p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="border-b border-[#2a2a4a] mb-8">
+            <nav class="flex space-x-8 justify-center" aria-label="Tabs">
+                <button onclick="switchTab('review')" id="tab-btn-review"
+                    class="tab-active py-4 px-1 font-medium text-sm transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-magnifying-glass"></i> Code Review
+                </button>
+                <button onclick="switchTab('rewrite')" id="tab-btn-rewrite"
+                    class="tab-inactive py-4 px-1 font-medium text-sm transition-colors flex items-center gap-2 hover:text-white">
+                    <i class="fa-solid fa-pen-nib"></i> Rewritten Code
+                </button>
+                <button onclick="switchTab('how-it-works')" id="tab-btn-how-it-works"
+                    class="tab-inactive py-4 px-1 font-medium text-sm transition-colors flex items-center gap-2 hover:text-white">
+                    <i class="fa-solid fa-circle-info"></i> How It Works
+                </button>
+                <button onclick="switchTab('tests')" id="tab-btn-tests"
+                    class="tab-inactive py-4 px-1 font-medium text-sm transition-colors flex items-center gap-2 hover:text-orange-400">
+                    <i class="fa-solid fa-flask"></i> Unit Tests
+                </button>
+                <button onclick="switchTab('complexity')" id="tab-btn-complexity"
+                    class="tab-inactive py-4 px-1 font-medium text-sm transition-colors flex items-center gap-2 hover:text-purple-400">
+                    <i class="fa-solid fa-chart-line"></i> Complexity
+                </button>
+            </nav>
+        </div>
+
+        <!-- TAB 1: CODE REVIEW -->
+        <div id="tab-review" class="tab-content active">
+
+            <!-- Premium Dev Intelligence Section (Visible after review) -->
+            <div id="devIntelSection" class="hidden mb-8">
+                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4">Dev Intelligence</h3>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Left Stats -->
+                    <div class="col-span-1 flex flex-col gap-4">
+                        <div
+                            class="bg-[#2a2a4a]/40 backdrop-blur-md rounded-xl p-5 border border-[#3b82f6]/30 flex items-center justify-between shadow-lg">
+                            <span class="text-lg font-semibold text-gray-200">Est. Maturity:</span>
+                            <span id="devMaturityBadge"
+                                class="text-base font-bold px-4 py-1.5 rounded-lg bg-[#3b82f6]/20 text-[#3b82f6]">N/A</span>
+                        </div>
+                        <div
+                            class="bg-[#2a2a4a]/40 backdrop-blur-md rounded-xl p-5 border border-[#8b5cf6]/30 flex-grow shadow-lg">
+                            <span class="text-base font-bold text-gray-200 block mb-3">Architecture Suggestion:</span>
+                            <p id="designPatternText" class="text-sm text-gray-400 italic leading-relaxed">Run review to
+                                see patterns</p>
+                        </div>
+                    </div>
+                    <!-- Right Chart -->
+                    <div
+                        class="col-span-1 lg:col-span-2 bg-[#0a0a1a]/80 backdrop-blur-md rounded-xl border border-[#2a2a4a] p-6 flex flex-col items-center justify-center shadow-lg min-h-[300px]">
+                        <div class="w-full h-full max-w-lg flex items-center justify-center relative">
+                            <canvas id="metricsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left Panel: Your Code -->
+                <div class="glass-panel p-6 rounded-2xl flex flex-col h-[700px]">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center gap-4">
+                            <h3 class="text-lg font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-code text-[#8b5cf6]"></i> Your Code
+                            </h3>
+                            <input type="file" id="fileUploadInput" class="hidden"
+                                accept=".py,.js,.ts,.java,.cpp,.c,.go,.rs,.php,.rb,.swift,text/plain,.html,.css,.json,.md">
+                            <button onclick="document.getElementById('fileUploadInput').click()"
+                                class="text-xs bg-[#2a2a4a]/50 hover:bg-[#3b82f6]/20 text-gray-300 hover:text-blue-400 border border-[#2a2a4a] hover:border-[#3b82f6]/50 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-sm">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Upload File
+                            </button>
+                        </div>
+                        <select id="languageSelect"
+                            class="bg-[#0f0f1a] border border-[#2a2a4a] text-sm rounded-lg px-3 py-1.5 focus:border-[#8b5cf6] focus:ring-0 outline-none text-gray-300">
+                            <option value="Python">🐍 Python</option>
+                            <option value="JavaScript">⚡ JavaScript</option>
+                            <option value="TypeScript">📘 TypeScript</option>
+                            <option value="Java">☕ Java</option>
+                            <option value="C++">⚙️ C++</option>
+                            <option value="Go">🔵 Go</option>
+                            <option value="Rust">🦀 Rust</option>
+                            <option value="PHP">🐘 PHP</option>
+                            <option value="Ruby">💎 Ruby</option>
+                            <option value="Swift">🍎 Swift</option>
+                        </select>
+                    </div>
+
+                    <div id="dropZoneContainer" class="relative w-full flex-grow mb-4 flex flex-col">
+                        <div id="dragOverlay"
+                            class="absolute inset-0 bg-[#3b82f6]/10 backdrop-blur-sm border-2 border-dashed border-[#3b82f6] rounded-xl flex-col items-center justify-center text-[#3b82f6] z-10 hidden transition-all">
+                            <i class="fa-solid fa-file-arrow-up text-4xl mb-3"></i>
+                            <p class="font-bold">Drop file to load code</p>
+                        </div>
+                        <textarea id="codeInput"
+                            class="code-textarea w-full h-full flex-grow rounded-xl p-4 text-sm resize-none"
+                            placeholder="Paste your code here, or drag and drop a file..."></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <h4 class="text-sm font-semibold text-gray-400 mb-2">Focus Areas</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                                <input type="checkbox" value="bugs" class="custom-checkbox focus-area" checked> 🐛 Bugs
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                                <input type="checkbox" value="performance" class="custom-checkbox focus-area" checked> ⚡
+                                Performance
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                                <input type="checkbox" value="security" class="custom-checkbox focus-area" checked> 🔒
+                                Security
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                                <input type="checkbox" value="best_practices" class="custom-checkbox focus-area"
+                                    checked> ✨ Best Practices
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-4 mt-auto">
+                        <button id="btnReviewCode" onclick="reviewCode()"
+                            class="flex-1 min-w-[120px] bg-gradient-purple-blue text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-purple-500/30 transition-all flex justify-center items-center gap-2">
+                            <span>Review Code</span>
+                            <i id="iconReviewCode" class="fa-solid fa-wand-magic-sparkles"></i>
+                        </button>
+                        <button id="btnRewriteCode" onclick="rewriteCode()"
+                            class="flex-1 min-w-[120px] bg-gradient-green text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-green-500/30 transition-all flex justify-center items-center gap-2">
+                            <span>Fix Code</span>
+                            <i id="iconRewriteCode" class="fa-solid fa-wrench"></i>
+                        </button>
+                        <button id="btnGenerateTests" onclick="generateTests()"
+                            class="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-orange-500/30 transition-all flex justify-center items-center gap-2">
+                            <span>Generate Unit Tests</span>
+                            <i id="iconGenerateTests" class="fa-solid fa-flask"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Review Results -->
+                <div class="glass-panel rounded-2xl flex flex-col h-[700px] overflow-hidden">
+                    <!-- Top area: Severity Cards -->
+                    <div class="p-6 border-b border-[#2a2a4a] bg-[#1a1a2e]/50">
+                        <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-blue-400"></i> Review Results
+                        </h3>
+                        <div class="grid grid-cols-4 gap-3">
+                            <div class="bg-red-500/10 border border-red-500/20 rounded-lg p-3 text-center">
+                                <div class="text-sm text-red-400 font-semibold mb-1">🔴 Critical</div>
+                                <div id="countCritical" class="text-2xl font-bold text-white">0</div>
+                            </div>
+                            <div class="bg-orange-500/10 border border-orange-500/20 rounded-lg p-3 text-center">
+                                <div class="text-sm text-orange-400 font-semibold mb-1">🟠 High</div>
+                                <div id="countHigh" class="text-2xl font-bold text-white">0</div>
+                            </div>
+                            <div class="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3 text-center">
+                                <div class="text-sm text-yellow-400 font-semibold mb-1">🟡 Medium</div>
+                                <div id="countMedium" class="text-2xl font-bold text-white">0</div>
+                            </div>
+                            <div class="bg-green-500/10 border border-green-500/20 rounded-lg p-3 text-center">
+                                <div class="text-sm text-green-400 font-semibold mb-1">🟢 Low</div>
+                                <div id="countLow" class="text-2xl font-bold text-white">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Content area -->
+                    <div class="flex-grow p-6 overflow-y-auto relative" id="reviewContentArea">
+                        <div id="reviewEmptyState"
+                            class="h-full flex flex-col items-center justify-center text-center text-gray-500">
+                            <i class="fa-solid fa-robot text-5xl mb-4 text-[#2a2a4a]"></i>
+                            <p>Submit your code to see the AI review results here.</p>
+                        </div>
+                        <div id="reviewContent" class="markdown-body hidden">
+                            <!-- Rendered Markdown will go here -->
+                        </div>
+                    </div>
+
+                    <!-- Bottom action -->
+                    <div class="p-4 border-t border-[#2a2a4a] bg-[#1a1a2e]/50 flex justify-end">
+                        <button onclick="copyReview()"
+                            class="text-gray-400 hover:text-white text-sm flex items-center gap-2 transition-colors px-3 py-1.5 rounded-lg hover:bg-[#2a2a4a]">
+                            <i class="fa-regular fa-copy"></i>
+                            <span id="copyReviewText">Copy Review</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: REWRITTEN CODE -->
+        <div id="tab-rewrite" class="tab-content">
+            <!-- Split View -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 h-[500px]">
+                <!-- Original -->
+                <div class="glass-panel flex flex-col rounded-2xl overflow-hidden">
+                    <div class="p-4 border-b border-[#2a2a4a] bg-[#1a1a2e]/50 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-300 flex items-center gap-2">
+                            <i class="fa-solid fa-file-code text-gray-400"></i> Original Code
+                        </h3>
+                    </div>
+                    <div class="flex-grow overflow-auto p-0 bg-[#0f0f1a] relative">
+                        <div id="rewriteEmptyState"
+                            class="absolute inset-0 flex flex-col items-center justify-center text-center text-gray-500 p-6 z-10 bg-[#0a0a1a]">
+                            <i class="fa-solid fa-code-compare text-5xl mb-4 text-[#2a2a4a]"></i>
+                            <p>Click "Fix & Rewrite Code" on the Code Review tab to generate rewritten code.</p>
+                        </div>
+                        <pre id="preOrig"
+                            class="m-0 h-full p-4"><code id="codeOrigContainer" class="text-sm"></code></pre>
+                    </div>
+                </div>
+                <!-- Rewritten -->
+                <div class="glass-panel flex flex-col rounded-2xl overflow-hidden border border-green-500/30">
+                    <div class="p-4 border-b border-[#2a2a4a] bg-green-500/5 flex justify-between items-center">
+                        <h3 class="font-bold text-green-400 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Rewritten Code
+                        </h3>
+                        <button onclick="copyRewrittenCode()"
+                            class="text-green-500 hover:text-green-400 text-xs flex items-center gap-1.5 transition-colors px-2 py-1 rounded bg-green-500/10 hover:bg-green-500/20">
+                            <i class="fa-regular fa-copy"></i>
+                            <span id="copyRewriteText">Copy</span>
+                        </button>
+                    </div>
+                    <div class="flex-grow overflow-auto p-0 bg-[#0f0f1a]">
+                        <pre id="preNew"
+                            class="m-0 h-full p-4"><code id="codeNewContainer" class="text-sm"></code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Improvements and Explanation -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Improvements -->
+                <div class="lg:col-span-2 glass-panel p-6 rounded-2xl">
+                    <h3 class="text-lg font-bold mb-4 flex items-center gap-2 text-white">
+                        <i class="fa-solid fa-list-check text-green-400"></i> Key Improvements
+                    </h3>
+                    <div id="improvementsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <p class="text-gray-500 text-sm italic col-span-2">No improvements generated yet.</p>
+                    </div>
+                </div>
+                <!-- Explanation -->
+                <div class="glass-panel p-6 rounded-2xl">
+                    <h3 class="text-lg font-bold mb-4 flex items-center gap-2 text-white">
+                        <i class="fa-solid fa-lightbulb text-yellow-400"></i> Explanation
+                    </h3>
+                    <div class="bg-[#1a1a2e] rounded-xl p-4 border border-[#2a2a4a]">
+                        <p id="explanationContainer" class="text-sm text-gray-300 leading-relaxed">
+                            <span class="text-gray-500 italic">Generate a rewrite to see the explanation.</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: HOW IT WORKS -->
+        <div id="tab-how-it-works" class="tab-content">
+            <div class="max-w-4xl mx-auto py-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Step 1 -->
+                    <div
+                        class="glass-panel p-8 rounded-2xl text-center relative overflow-hidden group hover:border-[#8b5cf6] transition-colors">
+                        <div
+                            class="w-12 h-12 bg-[#8b5cf6]/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-[#8b5cf6]/30">
+                            <span class="text-[#8b5cf6] font-bold">1</span>
+                        </div>
+                        <i
+                            class="fa-solid fa-paste text-4xl text-gray-400 mb-4 group-hover:text-white transition-colors"></i>
+                        <h3 class="text-xl font-bold mb-3">Paste Your Code</h3>
+                        <p class="text-gray-400 text-sm">Select your programming language and paste the code you want
+                            reviewed into the editor.</p>
+                    </div>
+                    <!-- Step 2 -->
+                    <div
+                        class="glass-panel p-8 rounded-2xl text-center relative overflow-hidden group hover:border-blue-500 transition-colors">
+                        <div
+                            class="w-12 h-12 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/30">
+                            <span class="text-blue-500 font-bold">2</span>
+                        </div>
+                        <i
+                            class="fa-solid fa-microchip text-4xl text-gray-400 mb-4 group-hover:text-white transition-colors"></i>
+                        <h3 class="text-xl font-bold mb-3">Get Instant Review</h3>
+                        <p class="text-gray-400 text-sm">AI analyzes your code for bugs, performance issues, security
+                            flaws, and best practices.</p>
+                    </div>
+                    <!-- Step 3 -->
+                    <div
+                        class="glass-panel p-8 rounded-2xl text-center relative overflow-hidden group hover:border-green-500 transition-colors">
+                        <div
+                            class="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-green-500/30">
+                            <span class="text-green-500 font-bold">3</span>
+                        </div>
+                        <i
+                            class="fa-solid fa-pen-fancy text-4xl text-gray-400 mb-4 group-hover:text-white transition-colors"></i>
+                        <h3 class="text-xl font-bold mb-3">Auto-Rewrite</h3>
+                        <p class="text-gray-400 text-sm">Get production-ready code that fixes all identified issues
+                            automatically with explanations.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+        </div>
+
+        <!-- TAB 4: UNIT TESTS -->
+        <div id="tab-tests" class="tab-content relative">
+            <div
+                class="glass-panel p-8 rounded-2xl min-h-[600px] flex flex-col justify-center items-center text-center">
+                <div id="testsEmptyState" class="flex flex-col items-center justify-center">
+                    <i class="fa-solid fa-flask text-6xl text-orange-400 mb-6 opacity-80"></i>
+                    <h3 class="text-2xl font-bold mb-4">Generated Unit Tests</h3>
+                    <p class="text-gray-400 max-w-lg mb-8">Click the "Generate Unit Tests" button on the Code Review tab
+                        to instantly generate a comprehensive test suite based on your code.</p>
+                </div>
+                <div class="w-full text-left bg-[#1a1a2e] rounded-xl border border-[#2a2a4a] overflow-hidden flex flex-col h-[500px] hidden"
+                    id="testResultArea">
+                    <p class="text-sm text-gray-400 p-4 border-b border-[#2a2a4a] bg-[#2a2a4a]/30 italic"
+                        id="testExplanation">Explanation will appear here.</p>
+                    <div id="testOutput" class="text-sm p-4 bg-[#0d0d16] flex-grow overflow-auto markdown-body"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- TAB 5: COMPLEXITY ANALYSIS -->
+    <div id="tab-complexity" class="tab-content" style="display:none">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-extrabold text-gradient mb-2">Complexity Analysis</h2>
+                <p class="text-gray-400">Visualize the Time & Space complexity of your code alongside an AI-powered
+                    Big-O breakdown.</p>
+            </div>
+
+            <!-- Analyze Button -->
+            <div class="flex justify-center mb-8">
+                <button onclick="analyzeComplexity()" id="btnAnalyzeComplexity"
+                    class="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold px-8 py-3 rounded-xl shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-3">
+                    <i id="iconAnalyzeComplexity" class="fa-solid fa-chart-line"></i>
+                    Analyze Complexity
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="complexityEmptyState" class="glass-panel p-12 rounded-2xl text-center">
+                <i class="fa-solid fa-chart-area text-6xl text-purple-400 mb-4 opacity-60"></i>
+                <p class="text-gray-400 text-lg">Paste your code in the Code Review tab, then click <strong
+                        class="text-purple-300">Analyze Complexity</strong> above.</p>
+            </div>
+
+            <!-- Results -->
+            <div id="complexityResults" class="hidden">
+                <!-- Big-O Summary Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <div class="glass-panel p-5 rounded-2xl text-center border border-blue-500/20">
+                        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Time (Avg)</p>
+                        <p id="bigOTimeAvg" class="text-2xl font-bold text-blue-400">—</p>
+                    </div>
+                    <div class="glass-panel p-5 rounded-2xl text-center border border-purple-500/20">
+                        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Time (Worst)</p>
+                        <p id="bigOTimeWorst" class="text-2xl font-bold text-purple-400">—</p>
+                    </div>
+                    <div class="glass-panel p-5 rounded-2xl text-center border border-green-500/20">
+                        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Space (Aux)</p>
+                        <p id="bigOSpaceAux" class="text-2xl font-bold text-green-400">—</p>
+                    </div>
+                    <div class="glass-panel p-5 rounded-2xl text-center border border-orange-500/20">
+                        <p class="text-xs text-gray-500 uppercase tracking-wider mb-1">Space (Total)</p>
+                        <p id="bigOSpaceTotal" class="text-2xl font-bold text-orange-400">—</p>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="glass-panel p-6 rounded-2xl border border-blue-500/15">
+                        <h3 class="text-sm font-bold text-gray-300 uppercase tracking-wider mb-1">Time Complexity Growth
+                        </h3>
+                        <p class="text-xs text-gray-500 mb-4">Operations relative to input size (n)</p>
+                        <div class="relative h-64">
+                            <canvas id="timeComplexityChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6 rounded-2xl border border-purple-500/15">
+                        <h3 class="text-sm font-bold text-gray-300 uppercase tracking-wider mb-1">Space Complexity
+                            Growth</h3>
+                        <p class="text-xs text-gray-500 mb-4">Memory usage relative to input size (n)</p>
+                        <div class="relative h-64">
+                            <canvas id="spaceComplexityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Explanation -->
+                <div class="glass-panel p-6 rounded-2xl border border-[#2a2a4a]">
+                    <h3 class="text-sm font-bold text-gray-300 uppercase tracking-wider mb-4">
+                        <i class="fa-solid fa-robot text-purple-400 mr-2"></i>AI Complexity Breakdown
+                    </h3>
+                    <div id="complexityExplanation" class="markdown-body text-sm leading-relaxed"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Conversational Chat Window -->
+    <div id="chatWidget"
+        class="fixed bottom-6 right-6 w-80 sm:w-96 h-[500px] bg-[#0f0f1a]/90 backdrop-blur-xl border border-[#3b82f6]/30 rounded-2xl shadow-[0_0_40px_rgba(59,130,246,0.15)] flex flex-col transition-transform duration-300 transform translate-y-[120%] z-40 hidden overflow-hidden">
+        <!-- Chat Header -->
+        <div class="bg-gradient-to-r from-[#1e1b4b] to-[#1e3a8a] border-b border-[#3b82f6]/30 p-4 flex justify-between items-center cursor-pointer relative"
+            onclick="toggleChatWindow()">
+            <!-- Subtle glowing orb effect in header -->
+            <div
+                class="absolute top-0 right-0 w-32 h-32 bg-blue-500/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none">
+            </div>
+
+            <div class="flex items-center gap-3 relative z-10">
+                <div
+                    class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center shadow-lg border border-white/20">
+                    <i class="fa-solid fa-robot text-white text-xs"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-[15px] text-white tracking-wide">Developer AI</h4>
+                    <p class="text-[10px] text-blue-300 font-medium uppercase tracking-wider">Context Active</p>
+                </div>
+            </div>
+            <button
+                class="text-white/60 hover:text-white transition-colors relative z-10 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10">
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+        </div>
+        <!-- Messages Area -->
+        <div id="chatMessages"
+            class="flex-grow p-5 overflow-y-auto flex flex-col gap-5 text-[14px] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wMykiLz48L3N2Zz4=')]">
+            <div
+                class="text-gray-200 bg-[#1a1a2e]/80 border border-[#2a2a4a] p-4 rounded-2xl rounded-tl-sm w-[90%] relative self-start shadow-sm backdrop-blur-sm markdown-body-chat text-[13px] leading-relaxed">
+                <p>Hi! Paste your code and hit 'Review Code', then you can ask me anything about it. I can explain
+                    logic, suggest alternatives, or dive deeper into vulnerabilities.</p>
+            </div>
+        </div>
+        <!-- Input Area -->
+        <div class="p-4 bg-[#1a1a2e]/90 border-t border-[#3b82f6]/20 backdrop-blur-md">
+            <div class="flex gap-2 relative">
+                <input type="text" id="chatInput" placeholder="Ask about the code..."
+                    class="flex-grow bg-[#0f0f1a] text-[14px] text-white rounded-xl pl-4 pr-12 py-3 border border-[#2a2a4a] focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all placeholder-gray-500 shadow-inner"
+                    onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                <button onclick="sendChatMessage()"
+                    class="absolute right-1.5 top-1.5 bottom-1.5 w-10 bg-gradient-to-br from-blue-500 to-purple-600 hover:from-blue-400 hover:to-purple-500 text-white rounded-lg transition-colors flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Toggle Button -->
+    <button id="chatToggleBtn" onclick="toggleChatWindow()"
+        class="fixed bottom-6 right-6 w-14 h-14 bg-gradient-purple-blue rounded-full shadow-[0_0_20px_rgba(139,92,246,0.3)] hover:shadow-[0_0_25px_rgba(139,92,246,0.5)] transition-all flex items-center justify-center text-white text-2xl z-40">
+        <i class="fa-solid fa-comments"></i>
+    </button>
+
+    <!-- Toast Notification -->
+    <div id="toast"
+        class="fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 border font-medium">
+        <i id="toastIcon" class="fa-solid fa-circle-check"></i>
+        <span id="toastMsg">Success</span>
+    </div>
+
+    <!-- Initialization Script -->
+    <script>
+        // ===== SIDEBAR FUNCTIONS =====
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar.classList.contains('open')) {
+                closeSidebar();
+            } else {
+                sidebar.classList.add('open');
+                overlay.style.display = 'block';
+                requestAnimationFrame(() => overlay.classList.add('visible'));
+            }
+        }
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.remove('open');
+            overlay.classList.remove('visible');
+            setTimeout(() => { overlay.style.display = 'none'; }, 300);
+        }
+
+        // State
+        let accessToken = sessionStorage.getItem('access_token');
+        let userId = sessionStorage.getItem('user_id');
+        let currentReviewText = '';
+        let currentRewrittenCodeStr = '';
+
+        // Check for token in URL hash (from Supabase OAuth Redirect)
+        if (window.location.hash && window.location.hash.includes('access_token=')) {
+            const hashParams = new URLSearchParams(window.location.hash.substring(1));
+            const token = hashParams.get('access_token');
+            if (token) {
+                // Setup OAuth session immediately, but asynchronously resolve user details
+                setupOAuthSession(token);
+                // Clear hash from URL for a clean look
+                window.history.replaceState(null, null, ' ');
+            }
+        }
+
+        // Final Auth check
+        if (!accessToken) {
+            window.location.replace('/');
+        }
+
+        // Handle BFCache (Back-Forward Cache) to prevent showing secure page after logout
+        window.addEventListener('pageshow', function (event) {
+            // event.persisted is true if the page was loaded from cache (like back button)
+            if (event.persisted || !sessionStorage.getItem('access_token')) {
+                if (!sessionStorage.getItem('access_token')) {
+                    window.location.replace('/');
+                }
+            }
+        });
+
+        async function setupOAuthSession(token) {
+            accessToken = token; // preemptively hold the token so auth check works out
+            try {
+                // Fetch the actual user ID and name from the new `/api/auth/me` endpoint
+                const response = await fetch('/api/auth/me', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ access_token: token })
+                });
+
+                if (!response.ok) throw new Error("Failed to verify OAuth token");
+                const data = await response.json();
+
+                // Store actual user_id locally
+                sessionStorage.setItem('access_token', token);
+                sessionStorage.setItem('user_id', data.user_id);
+                sessionStorage.setItem('user_email', data.email);
+
+                userId = data.user_id;
+                showToast("Successfully logged in with Google!");
+            } catch (err) {
+                console.error("OAuth error:", err);
+                sessionStorage.clear();
+                window.location.href = '/';
+            }
+        }
+
+        // Element references
+        const logoutBtn = document.getElementById('logoutBtn');
+        const apiBadge = document.getElementById('apiBadge');
+
+        const codeInput = document.getElementById('codeInput');
+        const languageSelect = document.getElementById('languageSelect');
+        const btnReviewCode = document.getElementById('btnReviewCode');
+        const btnRewriteCode = document.getElementById('btnRewriteCode');
+        const iconReviewCode = document.getElementById('iconReviewCode');
+        const iconRewriteCode = document.getElementById('iconRewriteCode');
+
+        // Configure Marked
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            highlight: function (code, lang) {
+                if (lang && hljs.getLanguage(lang)) {
+                    return hljs.highlight(code, { language: lang }).value;
+                }
+                return hljs.highlightAuto(code).value;
+            }
+        });
+
+        // Event Listeners
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ access_token: accessToken })
+                });
+            } catch (e) { console.error('Logout error', e); }
+            finally {
+                sessionStorage.clear();
+                window.location.replace('/');
+            }
+        });
+
+        // Check health
+        async function checkHealth() {
+            try {
+                const res = await fetch('/health');
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    apiBadge.classList.remove('hidden');
+                    if (data.groq === 'error' || data.supabase === 'error') {
+                        apiBadge.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20';
+                        apiBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> API Error';
+                    }
+                }
+            } catch (e) {
+                console.error('Health check failed', e);
+            }
+        }
+        checkHealth();
+
+        // Toast controller
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msgObj = document.getElementById('toastMsg');
+
+            msgObj.textContent = message;
+            if (type === 'error') {
+                toast.className = 'fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 border font-medium bg-red-500/10 border-red-500/30 text-red-400 show';
+                icon.className = 'fa-solid fa-circle-exclamation';
+            } else {
+                toast.className = 'fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 border font-medium bg-green-500/10 border-green-500/30 text-green-400 show';
+                icon.className = 'fa-solid fa-circle-check';
+            }
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Global Chart Instance
+        let metricsChartInstance = null;
+        let timeComplexityChartInstance = null;
+        let spaceComplexityChartInstance = null;
+
+        // ===== COMPLEXITY ANALYSIS =====
+        async function analyzeComplexity() {
+            const code = document.getElementById('codeInput') && document.getElementById('codeInput').value;
+            if (!code || !code.trim()) {
+                showToast('Please paste your code in the Code Review tab first.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnAnalyzeComplexity');
+            const icon = document.getElementById('iconAnalyzeComplexity');
+            btn.disabled = true;
+            icon.className = 'fa-solid fa-circle-notch fa-spin';
+
+            try {
+                // Ask the AI via the existing /api/chat endpoint
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        messages: [{
+                            role: 'user',
+                            content: `Analyze the time and space complexity of this code. Respond ONLY in this exact JSON format (no other text):
+{
+  "time_avg": "O(n)",
+  "time_worst": "O(n^2)",
+  "space_aux": "O(1)",
+  "space_total": "O(n)",
+  "time_class": "linear",
+  "space_class": "linear",
+  "explanation": "Markdown explanation of the complexity analysis with details about loops, recursion, data structures used."
+}
+
+Where "time_class" and "space_class" must be one of: constant, logarithmic, linear, linearithmic, quadratic, cubic, exponential.`
+                        }],
+                        code_context: code,
+                        language: document.getElementById('languageSelect') ? document.getElementById('languageSelect').value : 'Code'
+                    })
+                });
+
+                if (!response.ok) throw new Error('API request failed');
+                const data = await response.json();
+
+                // Parse AI JSON response embedded in the reply
+                const jsonMatch = data.reply.match(/\{[\s\S]*\}/);
+                if (!jsonMatch) throw new Error('Could not parse complexity data');
+                const parsed = JSON.parse(jsonMatch[0]);
+
+                // Update cards
+                document.getElementById('bigOTimeAvg').textContent = parsed.time_avg || 'N/A';
+                document.getElementById('bigOTimeWorst').textContent = parsed.time_worst || 'N/A';
+                document.getElementById('bigOSpaceAux').textContent = parsed.space_aux || 'N/A';
+                document.getElementById('bigOSpaceTotal').textContent = parsed.space_total || 'N/A';
+
+                // Show results
+                document.getElementById('complexityEmptyState').classList.add('hidden');
+                document.getElementById('complexityResults').classList.remove('hidden');
+
+                // Render charts
+                renderComplexityCharts(parsed.time_class || 'linear', parsed.space_class || 'linear');
+
+                // Render explanation
+                document.getElementById('complexityExplanation').innerHTML = marked.parse(parsed.explanation || '');
+
+            } catch (e) {
+                showToast('Complexity analysis failed. Try again.', 'error');
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                icon.className = 'fa-solid fa-chart-line';
+            }
+        }
+
+        function getComplexityData(cls) {
+            const n = [1, 2, 4, 8, 16, 32, 64, 128];
+            const map = {
+                constant: n.map(() => 1),
+                logarithmic: n.map(x => Math.log2(x)),
+                linear: n.map(x => x),
+                linearithmic: n.map(x => x * Math.log2(x)),
+                quadratic: n.map(x => x * x),
+                cubic: n.map(x => x * x * x),
+                exponential: n.map(x => Math.pow(2, x))
+            };
+            return { labels: n.map(x => `n=${x}`), data: map[cls] || map['linear'] };
+        }
+
+        function renderComplexityCharts(timeCls, spaceCls) {
+            const chartOptions = (color) => ({
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            });
+
+            const timeData = getComplexityData(timeCls);
+            const spaceData = getComplexityData(spaceCls);
+
+            if (timeComplexityChartInstance) timeComplexityChartInstance.destroy();
+            timeComplexityChartInstance = new Chart(
+                document.getElementById('timeComplexityChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: timeData.labels,
+                    datasets: [{ label: 'Time', data: timeData.data, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.15)', tension: 0.4, fill: true, pointBackgroundColor: '#3b82f6' }]
+                },
+                options: chartOptions('#3b82f6')
+            }
+            );
+
+            if (spaceComplexityChartInstance) spaceComplexityChartInstance.destroy();
+            spaceComplexityChartInstance = new Chart(
+                document.getElementById('spaceComplexityChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: spaceData.labels,
+                    datasets: [{ label: 'Space', data: spaceData.data, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.15)', tension: 0.4, fill: true, pointBackgroundColor: '#8b5cf6' }]
+                },
+                options: chartOptions('#8b5cf6')
+            }
+            );
+        }
+
+
+        function renderMetricsChart(data) {
+            const ctx = document.getElementById('metricsChart').getContext('2d');
+
+            // Destroy existing chart to prevent overlay overlap
+            if (metricsChartInstance) {
+                metricsChartInstance.destroy();
+            }
+
+            metricsChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Maintainability', 'Readability', 'Security', 'Performance', 'Complexity'],
+                    datasets: [{
+                        label: 'Code Quality Profile',
+                        data: [
+                            data.maintainability_index || 0,
+                            data.readability_score || 0,
+                            data.security_score || 0,
+                            data.performance_score || 0,
+                            // Invert complexity so higher is "better" on the radar visually
+                            100 - (data.complexity_score || 0)
+                        ],
+                        backgroundColor: 'rgba(139, 92, 246, 0.2)', // Purple glow
+                        borderColor: '#8b5cf6',
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#3b82f6',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            pointLabels: {
+                                color: 'rgba(255, 255, 255, 0.7)',
+                                font: { size: 9, family: 'Inter' }
+                            },
+                            ticks: { display: false, min: 0, max: 100 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Tab switcher
+        function switchTab(tabId) {
+            const ids = ['review', 'rewrite', 'how-it-works', 'tests', 'complexity'];
+            ids.forEach(id => {
+                const btn = document.getElementById(`tab-btn-${id}`);
+                const content = document.getElementById(`tab-${id}`);
+                if (!btn || !content) return;
+
+                if (id === tabId) {
+                    btn.className = 'tab-active py-4 px-1 font-medium text-sm transition-colors flex items-center gap-2';
+                    content.classList.add('active');
+                    content.style.display = '';
+                } else {
+                    btn.className = 'tab-inactive py-4 px-1 font-medium text-sm transition-colors flex items-center gap-2 hover:text-white';
+                    content.classList.remove('active');
+                    content.style.display = 'none';
+                }
+            });
+        }
+
+        // Animate count up
+        function animateValue(obj, start, end, duration) {
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        // Review Code
+        async function reviewCode() {
+            const code = codeInput.value;
+            const language = languageSelect.value;
+
+            if (!code.trim()) {
+                showToast("Please enter some code to review.", "error");
+                return;
+            }
+
+            const checkboxes = document.querySelectorAll('.focus-area:checked');
+            const focus_areas = Array.from(checkboxes).map(cb => cb.value);
+
+            setButtonLoading(btnReviewCode, iconReviewCode, true);
+
+            try {
+                const response = await fetch('/api/review', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, language, focus_areas, user_id: userId })
+                });
+
+                if (!response.ok) throw new Error("API request failed");
+                const data = await response.json();
+
+                // Store result for context
+                currentReviewText = data.review_text;
+
+                // Update Severity Cards
+                animateValue(document.getElementById('countCritical'), 0, data.critical_count, 1000);
+                animateValue(document.getElementById('countHigh'), 0, data.high_count, 1000);
+                animateValue(document.getElementById('countMedium'), 0, data.medium_count, 1000);
+                animateValue(document.getElementById('countLow'), 0, data.low_count, 1000);
+
+                // Update Dev Intelligence
+                const maturityBadge = document.getElementById('devMaturityBadge');
+                maturityBadge.textContent = data.estimated_developer_maturity || 'Unknown';
+
+                const ptText = document.getElementById('designPatternText');
+                if (data.design_pattern_suggestions && data.design_pattern_suggestions.length > 0) {
+                    ptText.textContent = data.design_pattern_suggestions[0]; // Show top architecture point
+                } else {
+                    ptText.textContent = "Code structure looks optimal.";
+                }
+
+                // Render Chart.js
+                renderMetricsChart(data);
+
+                // Make the independent section visible
+                document.getElementById('devIntelSection').classList.remove('hidden');
+
+                // Show Review
+                document.getElementById('reviewEmptyState').classList.add('hidden');
+                const rc = document.getElementById('reviewContent');
+                rc.classList.remove('hidden');
+
+                // Render MD
+                rc.innerHTML = marked.parse(data.review_text);
+
+                // Apply syntax highlighting
+                document.querySelectorAll('#reviewContent pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+
+                showToast("Code review complete.");
+                switchTab('review');
+            } catch (e) {
+                console.error(e);
+                showToast(e.message, "error");
+            } finally {
+                setButtonLoading(btnReviewCode, iconReviewCode, false, 'fa-wand-magic-sparkles');
+            }
+        }
+
+        // Rewrite Code
+        async function rewriteCode() {
+            const code = codeInput.value;
+            const language = languageSelect.value;
+
+            if (!code.trim()) {
+                showToast("Please enter some code to fix.", "error");
+                return;
+            }
+
+            setButtonLoading(btnRewriteCode, iconRewriteCode, true);
+
+            try {
+                const response = await fetch('/api/rewrite', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, language, review_feedback: currentReviewText, user_id: userId })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.detail || "API request failed");
+                }
+                const data = await response.json();
+
+                currentRewrittenCodeStr = data.rewritten_code;
+
+                document.getElementById('rewriteEmptyState').classList.add('hidden');
+
+                // Set Original Code
+                const origCodeStr = data.original_code;
+                const origContainer = document.getElementById('codeOrigContainer');
+                origContainer.textContent = origCodeStr;
+                origContainer.className = `language-${language.toLowerCase()}`;
+
+                // Set New Code
+                const newContainer = document.getElementById('codeNewContainer');
+                let parsedNewCode = data.rewritten_code || "";
+
+                // In case the API returns literal backslash-n, replace with actual newlines
+                if (typeof parsedNewCode === 'string') {
+                    parsedNewCode = parsedNewCode.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
+                }
+
+                newContainer.textContent = parsedNewCode;
+                newContainer.className = `language-${language.toLowerCase()}`;
+
+                hljs.highlightElement(origContainer);
+                hljs.highlightElement(newContainer);
+
+                // Populate Improvements
+                const impContainer = document.getElementById('improvementsContainer');
+                impContainer.innerHTML = '';
+                if (data.improvements && data.improvements.length > 0) {
+                    data.improvements.forEach((imp, i) => {
+                        impContainer.innerHTML += `
+                            <div class="bg-[#0f0f1a] border border-[#2a2a4a] rounded-xl p-4 flex gap-3 h-full">
+                                <div class="w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0 mt-0.5 border border-green-500/30">
+                                    <span class="text-green-400 text-xs font-bold">${i + 1}</span>
+                                </div>
+                                <p class="text-sm text-gray-300 leading-snug pt-0.5">${imp}</p>
+                            </div>
+                        `;
+                    });
+                } else {
+                    impContainer.innerHTML = '<p class="text-gray-500 text-sm">No significant improvements needed.</p>';
+                }
+
+                // Populate Explanation
+                document.getElementById('explanationContainer').textContent = data.explanation;
+
+                showToast("Code successfully rewritten.");
+                switchTab('rewrite');
+            } catch (e) {
+                console.error(e);
+                showToast(e.message, "error");
+            } finally {
+                setButtonLoading(btnRewriteCode, iconRewriteCode, false, 'fa-wrench');
+            }
+        }
+
+        function setButtonLoading(btn, iconObj, isLoading, defaultIconClass) {
+            btn.disabled = isLoading;
+            if (isLoading) {
+                iconObj.className = 'fa-solid fa-circle-notch fa-spin';
+            } else {
+                iconObj.className = 'fa-solid ' + defaultIconClass;
+            }
+        }
+
+        // Copy actions
+        function copyReview() {
+            if (!currentReviewText) return;
+            navigator.clipboard.writeText(currentReviewText);
+            const btnSpan = document.getElementById('copyReviewText');
+            btnSpan.textContent = "Copied!";
+            setTimeout(() => btnSpan.textContent = "Copy Review", 2000);
+        }
+
+        function copyRewrittenCode() {
+            if (!currentRewrittenCodeStr) return;
+            navigator.clipboard.writeText(currentRewrittenCodeStr);
+            const btnSpan = document.getElementById('copyRewriteText');
+            btnSpan.textContent = "Copied!";
+            setTimeout(() => btnSpan.textContent = "Copy", 2000);
+        }
+
+        // Generate Unit Tests
+        const btnGenerateTests = document.getElementById('btnGenerateTests');
+        const iconGenerateTests = document.getElementById('iconGenerateTests');
+
+        async function generateTests() {
+            const code = codeInput.value;
+            const language = languageSelect.value;
+
+            if (!code.trim()) {
+                showToast("Please enter some code to generate tests for.", "error");
+                return;
+            }
+
+            setButtonLoading(btnGenerateTests, iconGenerateTests, true);
+
+            try {
+                const response = await fetch('/api/generate-tests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, language })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.detail || "API request failed");
+                }
+                const data = await response.json();
+
+                // Setup UI Area
+                document.getElementById('testsEmptyState').classList.add('hidden');
+                document.getElementById('testResultArea').classList.remove('hidden');
+
+                // Update text explanation
+                document.getElementById('testExplanation').textContent = data.explanation;
+
+                // Render test code Markdown
+                const outContainer = document.getElementById('testOutput');
+                outContainer.innerHTML = marked.parse(`\`\`\`${language.toLowerCase()}\n${data.test_code}\n\`\`\``);
+
+                // Highlight newly added code block
+                document.querySelectorAll('#testOutput pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+
+                showToast("Unit tests generated successfully.");
+                switchTab('tests');
+            } catch (e) {
+                console.error(e);
+                showToast(e.message, "error");
+            } finally {
+                setButtonLoading(btnGenerateTests, iconGenerateTests, false, 'fa-flask');
+            }
+        }
+
+        // Chat Widget State & UI Logic
+        let chatHistory = [];
+        const chatWidget = document.getElementById('chatWidget');
+        const chatToggleBtn = document.getElementById('chatToggleBtn');
+        const chatMessagesContent = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+
+        function toggleChatWindow() {
+            chatWidget.classList.toggle('hidden');
+            chatWidget.classList.toggle('translate-y-[120%]');
+            chatToggleBtn.classList.toggle('hidden');
+            setTimeout(() => {
+                if (!chatWidget.classList.contains('hidden')) {
+                    chatInput.focus();
+                }
+            }, 300);
+        }
+
+        async function sendChatMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            // Immediate UI update for User Message
+            appendChatBubble(text, 'user');
+            chatInput.value = '';
+
+            // Collect context from editor
+            const codeContext = codeInput.value.trim();
+            const language = languageSelect.value;
+
+            // Update history array
+            chatHistory.push({ role: 'user', content: text });
+
+            // Add loading placeholder for bot
+            const loadingId = appendChatBubble('. . .', 'assistant');
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        messages: chatHistory,
+                        code_context: codeContext,
+                        language: language
+                    })
+                });
+
+                if (!response.ok) throw new Error("Failed to connect to AI");
+                const data = await response.json();
+
+                chatHistory.push({ role: 'assistant', content: data.reply });
+
+                // Replace loading bubble with fully parsed markdown reply
+                replaceChatBubble(loadingId, data.reply);
+
+            } catch (e) {
+                console.error(e);
+                replaceChatBubble(loadingId, 'Sorry, I encountered an error answering your question. Make sure your API key is active.');
+                // Remove prompt from history if failed
+                chatHistory.pop();
+            }
+        }
+
+        function appendChatBubble(text, sender) {
+            const id = 'msg-' + Date.now() + Math.random().toString(36).substr(2, 5);
+            const isUser = sender === 'user';
+
+            // Use marked if assistant, otherwise simple text
+            let displayHtml = isUser ? text.replace(/</g, "&lt;") : marked.parse(text);
+
+            let alignmentCss = '';
+            if (isUser) {
+                // User Message Styling
+                alignmentCss = 'self-end bg-gradient-to-r from-[#4f46e5] to-[#7c3aed] text-white border-transparent text-[14px] max-w-[85%] rounded-2xl rounded-tr-sm shadow-md';
+            } else {
+                // AI Message Styling
+                alignmentCss = 'self-start bg-[#1a1a2e]/80 text-gray-200 border-[#2a2a4a] w-[95%] rounded-2xl rounded-tl-sm shadow-sm backdrop-blur-sm';
+            }
+
+            const html = `
+                <div id="${id}" class="p-4 relative border ${alignmentCss} transition-all markdown-body-chat ${isUser ? '' : 'text-[13px] leading-relaxed'}">
+                    ${displayHtml}
+                </div>
+            `;
+
+            chatMessagesContent.insertAdjacentHTML('beforeend', html);
+            scrollToBottom();
+            return id;
+        }
+
+        function replaceChatBubble(id, newText) {
+            const bubble = document.getElementById(id);
+            if (bubble) {
+                bubble.innerHTML = marked.parse(newText);
+                bubble.classList.add('markdown-body-chat');
+
+                // Highlight code blocks inside chat
+                bubble.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+                scrollToBottom();
+            }
+        }
+
+        function scrollToBottom() {
+            chatMessagesContent.scrollTop = chatMessagesContent.scrollHeight;
+        }
+
+        // --- File Upload & Drag-and-Drop Logic ---
+        const fileUploadInput = document.getElementById('fileUploadInput');
+        const dropZoneContainer = document.getElementById('dropZoneContainer');
+        const dragOverlay = document.getElementById('dragOverlay');
+
+        // File Extension to Language Map
+        const extensionToLang = {
+            'js': 'JavaScript', 'jsx': 'JavaScript',
+            'ts': 'TypeScript', 'tsx': 'TypeScript',
+            'py': 'Python', 'pyw': 'Python',
+            'java': 'Java',
+            'cpp': 'C++', 'cc': 'C++', 'cxx': 'C++', 'c': 'C++', 'h': 'C++', 'hpp': 'C++',
+            'go': 'Go',
+            'rs': 'Rust',
+            'php': 'PHP',
+            'rb': 'Ruby',
+            'swift': 'Swift',
+            'html': 'HTML/CSS', 'htm': 'HTML/CSS', 'css': 'HTML/CSS',
+            'json': 'JSON',
+            'md': 'Markdown'
+        };
+
+        function handleFile(file) {
+            if (!file) return;
+
+            // Read file content
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                codeInput.value = e.target.result;
+
+                // Auto-detect language
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (extensionToLang[ext]) {
+                    languageSelect.value = extensionToLang[ext];
+                }
+
+                showToast(`Loaded ${file.name}`);
+            };
+            reader.onerror = function () {
+                showToast("Error reading file", "error");
+            };
+            reader.readAsText(file);
+        }
+
+        // Handle File Select via Button
+        fileUploadInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            handleFile(file);
+            // reset input so the same file can be selected again
+            fileUploadInput.value = '';
+        });
+
+        // Handle Drag Events
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZoneContainer.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZoneContainer.addEventListener(eventName, highlightZone, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZoneContainer.addEventListener(eventName, unhighlightZone, false);
+        });
+
+        function highlightZone() {
+            dragOverlay.classList.remove('hidden');
+            dragOverlay.classList.add('flex');
+            codeInput.classList.add('border-[#3b82f6]', 'bg-[#3b82f6]/5');
+        }
+
+        function unhighlightZone() {
+            dragOverlay.classList.add('hidden');
+            dragOverlay.classList.remove('flex');
+            codeInput.classList.remove('border-[#3b82f6]', 'bg-[#3b82f6]/5');
+        }
+
+        dropZoneContainer.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files && files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+    </script>
+</body>
+
+</html>
