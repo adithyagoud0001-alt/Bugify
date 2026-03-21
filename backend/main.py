@@ -1,6 +1,9 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 import os
-import re
 import json
+import re
 import logging
 import requests
 import httpx
@@ -10,7 +13,6 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from groq import Groq
-from dotenv import load_dotenv
 import firebase_admin
 from firebase_admin import credentials, auth, firestore
 
@@ -41,14 +43,14 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 groq_client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
 # --- Firebase Initialization ---
-FIREBASE_SERVICE_ACCOUNT_PATH = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH")
+FIREBASE_SERVICE_ACCOUNT_JSON = json.loads(os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON"))
 FIREBASE_API_KEY = os.getenv("FIREBASE_API_KEY")  # Web API Key from Firebase Console > Project Settings
 
 db = None
 firebase_initialized = False
 try:
-    if FIREBASE_SERVICE_ACCOUNT_PATH and os.path.exists(FIREBASE_SERVICE_ACCOUNT_PATH):
-        cred = credentials.Certificate(FIREBASE_SERVICE_ACCOUNT_PATH)
+    if FIREBASE_SERVICE_ACCOUNT_JSON:
+        cred = credentials.Certificate(FIREBASE_SERVICE_ACCOUNT_JSON)
         firebase_admin.initialize_app(cred)
         db = firestore.client()
         firebase_initialized = True
